@@ -2174,7 +2174,7 @@ window.DUENDES={'d1.webp':'data:image/webp;base64,UklGRhx7AABXRUJQVlA4WAoAAAAQAA
     return `<div class="puerta ${st}${ab} ${clase || ""}" data-dia="${d}" ${extra || ""}>${interior}
       <div class="dentro">${SVG[t].replace("<svg", '<svg class="ico-dentro"')}</div>
       ${st === "hoy" ? '<span class="abreme">Abre-me!</span>' : ""}
-      <button type="button" aria-label="Porta do dia ${d} de dezembro${st === "hoy" ? ", disponível hoje" : ", fechada"}"></button></div>`;
+      <button type="button" aria-label="Porta do dia ${d} de dezembro${st === "futura" ? ", fechada" : ", disponível"}"></button></div>`;
   }
 
   /* apertura */
@@ -2197,7 +2197,7 @@ window.DUENDES={'d1.webp':'data:image/webp;base64,UklGRhx7AABXRUJQVlA4WAoAAAAQAA
     }
     /* día 23: primero el mensaje de la fábrica al 100 %; la ventana se abre con «Abrir los portones» */
     if (d === 23 && st === "hoy" && !window.__portones && typeof window.mostrarFinal === "function") { window.mostrarFinal(); return; }
-    if (st !== "hoy") {
+    if (st === "futura") {   /* las puertas del pasado se pueden volver a abrir; las futuras, no */
       el.classList.remove("tiembla"); void el.offsetWidth; el.classList.add("tiembla");
       avisar(st === "futura" ? `Esta porta abre no dia ${d} de dezembro` : "Esta porta já passou. Hoje só abre a do dia.");
       return;
