@@ -2129,7 +2129,7 @@ window.DUENDES={'d1.webp':'data:image/webp;base64,UklGRhx7AABXRUJQVlA4WAoAAAAQAA
     nombre: { get: () => ls.get("famosa-nombre", ls.get("famosa-atrapa-nombre", "")), set: n => ls.set("famosa-nombre", n) },
     jugado: { get: j => !!ls.get("famosa-jugado-" + j, false), set: j => ls.set("famosa-jugado-" + j, true) },
     async enviar(juego, datos) {
-      if (datos && datos.nombre) this.jugado.set(juego);
+      if (datos && datos.nombre) { this.jugado.set(juego); ls.set("famosa-pend-" + juego, null); }
       const copia = local(juego, datos);   /* siempre queda una copia en este dispositivo */
       if (!remoto()) return copia;
       try { const r = await espera(fetch(window.RANKING_URL, { method: "POST", body: JSON.stringify({ juego, ...datos }), headers: { "Content-Type": "text/plain;charset=utf-8" } }), 12000); return await r.json(); }
@@ -2158,6 +2158,7 @@ window.DUENDES={'d1.webp':'data:image/webp;base64,UklGRhx7AABXRUJQVlA4WAoAAAAQAA
     /* bloque completo: campo de nombre + botón + tabla. datos = {puntos, tiempo, fallos, pistas} */
     bloque(cont, api, juego, datos, titulo, cols) {
       const esc = this.esc, R = this;
+      R.jugado.set(juego); ls.set("famosa-pend-" + juego, datos);   /* la partida cuenta al terminarla, aunque no se guarde */
       cont.innerHTML = `<div class="rk-form"><input maxlength="24" placeholder="A tua alcunha" aria-label="A tua alcunha" value="${esc(R.nombre.get())}"><button class="p-btn p-principal" type="button">Entrar no ranking</button></div>
         <p class="rk-aviso"><span class="ast">*</span> Usa uma ALCUNHA, NÃO escrevas o nome e apelidos</p><div class="rk-caja"></div>`;
       const inp = cont.querySelector("input"), btn = cont.querySelector("button"), caja = cont.querySelector(".rk-caja");
@@ -2186,6 +2187,12 @@ window.DUENDES={'d1.webp':'data:image/webp;base64,UklGRhx7AABXRUJQVlA4WAoAAAAQAA
   window.RankingFamosa.soloRanking = function (cont, juego, api, jugar) {
     const R = window.RankingFamosa, c = CFG[juego];
     if (!c || !R.jugado.get(juego)) return false;
+    const pend = ls.get("famosa-pend-" + juego, null);
+    if (pend) {
+      cont.innerHTML = `<div class="rk-solo"><p class="rk-ya">Já jogaste! Ainda não guardaste a tua pontuação: entra no ranking com a tua alcunha.</p><div class="rk-zona"></div></div>`;
+      R.bloque(cont.querySelector(".rk-zona"), api, juego, pend, c[0], c[1]);
+      return true;
+    }
     cont.innerHTML = `<div class="rk-solo"><p class="rk-ya">Já jogaste! Este é o ranking em direto:</p><div class="rk-caja"><p class="rk-vacio">A carregar o ranking…</p></div>
       <div class="rk-solo-btns"><button type="button" class="p-btn p-principal" data-rk-act>↻ Atualizar ranking</button>${juego === "atrapa" ? `<button type="button" class="p-btn p-volver" data-rk-ent>🎯 Continuar a jogar (treino)</button>` : ""}</div></div>`;
     const caja = cont.querySelector(".rk-caja");
@@ -3016,9 +3023,7 @@ window.DUENDES={'d1.webp':'data:image/webp;base64,UklGRhx7AABXRUJQVlA4WAoAAAAQAA
         <h2 id="vTitulo">Salvaste a produção de Natal!</h2>
         <p class="jf-res"><b>${RONDAS.length * 3} de ${RONDAS.length * 3}</b> peças reparadas</p>
         <div class="rk-datos"><span><small>Tempo</small><b>${mmss(seg)}</b></span><span><small>Erros</small><b>${fallosTot}</b></span><span><small>Pistas</small><b>${pistas}</b></span><span class="tot"><small>Pontos</small><b>${puntos}</b></span></div>
-<div id="jfRanking"></div>
-        <div class="p-botones"><button class="p-btn p-volver" type="button" id="jfOtra">Jogar outra vez</button></div></div>`);
-      raiz.querySelector("#jfOtra").onclick = () => { ronda = 0; total = 0; fallosTot = 0; pistas = 0; t0 = performance.now(); jugar(); };
+<div id="jfRanking"></div></div>`);
       if (api.confeti) api.confeti();
       if (R) R.bloque(raiz.querySelector("#jfRanking"), api, "fallos", { puntos, tiempo: seg, fallos: fallosTot, pistas }, "Ranking · Brinquedos errados",
         [x => mmss(Number(x.tiempo) || 0), x => (Number(x.fallos) || 0) + " erros", x => Number(x.puntos) || 0]);
